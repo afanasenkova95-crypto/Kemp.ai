@@ -1,0 +1,49 @@
+/* Oceanic Grotesk — local web fonts (type.today) */
+
+/*
+ * Figma-generated components reference the font as
+ * font-['Oceanic_Grotesk:Regular'] / font-['Oceanic_Grotesk:Medium'],
+ * which resolves to the family names "Oceanic Grotesk:Regular" and
+ * "Oceanic Grotesk:Medium". We register those exact names below, plus a
+ * regular "Oceanic Grotesk" family (with weights) for the rest of the app.
+ */
+
+@font-face {
+  font-family: 'Oceanic Grotesk:Regular';
+  src: url('./fonts/Oceanic Grotesk-Regular-Web.woff2') format('woff2'),
+       url('./fonts/Oceanic Grotesk-Regular-Web.woff') format('woff'),
+       url('./fonts/Oceanic Grotesk-Regular-Web.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Oceanic Grotesk:Medium';
+  src: url('./fonts/Oceanic Grotesk-Medium-Web.woff2') format('woff2'),
+       url('./fonts/Oceanic Grotesk-Medium-Web.woff') format('woff'),
+       url('./fonts/Oceanic Grotesk-Medium-Web.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Oceanic Grotesk';
+  src: url('./fonts/Oceanic Grotesk-Regular-Web.woff2') format('woff2'),
+       url('./fonts/Oceanic Grotesk-Regular-Web.woff') format('woff'),
+       url('./fonts/Oceanic Grotesk-Regular-Web.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Oceanic Grotesk';
+  src: url('./fonts/Oceanic Grotesk-Medium-Web.woff2') format('woff2'),
+       url('./fonts/Oceanic Grotesk-Medium-Web.woff') format('woff'),
+       url('./fonts/Oceanic Grotesk-Medium-Web.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
