@@ -14,6 +14,7 @@ import imgTemplate4 from "../../imports/1Step1440-1/e6a5bd9aff30c5ace8dca1091a6d
 import imgTemplate5 from "../../imports/1Step1440-1/668a27c55f6d4fbb24d50c7fbd817d917812a9ea.png";
 import imgTemplate6 from "../../imports/1Step1440-1/46c3c7247d61a575d948d2f4228edd24e16d1a9e.png";
 import imgTextIcon from "../../imports/Container-3/939069872d09469a11c20b4750345f849636bed5.png";
+import imgSubChart from "../imports/materials/sub-chart.png";
 import type { Option } from "./questionnaire/parts";
 import { usePaywall } from "./Paywall";
 import type { ReactNode } from "react";
@@ -205,6 +206,28 @@ export function AccompanyingTextCard({ onClick }: { onClick?: () => void }) {
         </div>
       </div>
       <div aria-hidden className="absolute border border-[#e4ebef] border-solid inset-[-0.5px] pointer-events-none rounded-[16.5px] shadow-[0px_4px_20px_0px_rgba(139,139,139,0.08)]" />
+    </button>
+  );
+}
+
+// Yellow subscription gate shown in the chat right when the finished work is
+// delivered — clicking it opens the paywall. (Figma 7628:67688)
+export function SubscriptionCard() {
+  const { open: openPaywall } = usePaywall();
+  return (
+    <button
+      type="button"
+      onClick={openPaywall}
+      className="bg-[#fcffcf] border border-[#cbe601] border-solid content-stretch flex gap-[8px] items-start min-w-[132px] overflow-clip pl-[12px] pr-[16px] py-[12px] relative rounded-[16px] shrink-0 w-full text-left cursor-pointer transition-opacity hover:opacity-90"
+      data-name="Subscription Card"
+    >
+      <div className="relative shrink-0 size-[48px]">
+        <img alt="" className="absolute inset-0 max-w-none object-cover pointer-events-none size-full" src={imgSubChart} />
+      </div>
+      <div className="content-stretch flex flex-[1_0_0] flex-col gap-[2px] items-start justify-center leading-[20px] min-w-px relative text-[14px]">
+        <p className="font-['Oceanic_Grotesk:Medium',sans-serif] text-[#232323] w-full">Оплати подписку, чтобы получить доступ к своей работе</p>
+        <p className="font-['Oceanic_Grotesk:Regular',sans-serif] text-[#434546] w-full">Продолжай редактировать онлайн с умным ИИ агентом</p>
+      </div>
     </button>
   );
 }

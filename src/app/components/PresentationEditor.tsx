@@ -4,9 +4,10 @@ import svg from "../../imports/Container-3/svg-nniovhgei8";
 import imgPlaceholder from "../../imports/Container-2/0ce64b699f16f734eae93df5b7c922419a4b10b7.png";
 import imgTextIcon from "../../imports/Container-3/939069872d09469a11c20b4750345f849636bed5.png";
 import { Answers } from "./questionnaire/answers";
-import { Slides, StudyProgress, THUMBS } from "./presentation-parts";
+import { Slides, StudyProgress, SubscriptionCard, THUMBS } from "./presentation-parts";
 import { usePaywall } from "./Paywall";
 import { AssistantText, BottomToolbar, ChatInput, EmptyWork, FadeIn, Header, MaterialsView, SummaryCard, Tabs, TypingIndicator, UserBubble, type WorkspaceTab, type Work } from "./Editor";
+import { LeftBar, type SidebarWork } from "./workspace-parts";
 
 /* Presentation workspace. Mirrors the text editor's staged experience: the chat
  * echoes the user's brief, "generates" the deck step by step, then reveals the
@@ -133,18 +134,15 @@ function MainColumn({
   ];
   const allTabs: WorkspaceTab[] = speechStarted ? ["materials", "presentation", "speech"] : ["materials", "presentation"];
   const tabs = allTabs.filter((t) => !closedTabs.includes(t));
+  const rawTopic = (answers.title || "").trim();
+  const topicLabel = rawTopic ? rawTopic.charAt(0).toUpperCase() + rawTopic.slice(1) : "";
   return (
     <div className="content-stretch flex flex-[1_0_0] flex-col h-full items-start justify-center min-w-px relative" data-name="Main Content">
-      <Tabs active={activeTab} onSelect={onSelectTab} onClose={onCloseTab} tabs={tabs} />
-      <div className="bg-[#f2f6f8] flex-[1_0_0] min-h-px relative w-full overflow-y-auto">
+      <div className="bg-[#f2f6f8] overflow-y-auto flex-[1_0_0] min-h-px relative w-full">
         <div className="flex flex-col items-center min-h-full">
           <div className="content-stretch flex flex-col gap-[24px] items-center pb-[20px] pt-[32px] px-[32px] relative w-full flex-1">
             <AnimatePresence mode="wait">
-              {activeTab === "materials" ? (
-                <motion.div key="materials" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="w-full flex flex-1 flex-col items-center min-h-0">
-                  <MaterialsView works={works} onOpen={onSelectTab} />
-                </motion.div>
-              ) : activeTab === "speech" ? (
+              {activeTab === "speech" ? (
                 speechReady ? (
                   <motion.div
                     key="speech"
@@ -303,14 +301,14 @@ function SpeechDocument({ topic }: { topic: string }) {
 
 type MsgId = "summary" | "start" | "done" | "speechStart" | "speechDone";
 
-export function PresentationEditor({ answers, onCreateAccompanyingText, onHome }: { answers: Answers; onCreateAccompanyingText?: () => void; onHome?: () => void }) {
-  const [shown, setShown] = useState<MsgId[]>([]);
+export function PresentationEditor({ answers, onCreateAccompanyingText, onHome, preloaded = false }: { answers: Answers; onCreateAccompanyingText?: () => void; onHome?: () => void; preloaded?: boolean }) {
+  const [shown, setShown] = useState<MsgId[]>(preloaded ? ["summary", "start", "done"] : []);
   const [typing, setTyping] = useState(false);
-  const [slideCount, setSlideCount] = useState(0);
+  const [slideCount, setSlideCount] = useState(preloaded ? THUMBS.length : 0);
   // What sits pinned right above the composer: nothing, the study progress, or
   // the "create accompanying text" card. The study block only lives here while
   // slides are being generated, then it's replaced by the card.
-  const [pinned, setPinned] = useState<"none" | "study" | "cta">("none");
+  const [pinned, setPinned] = useState<"none" | "study" | "cta">(preloaded ? "cta" : "none");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("presentation");
   // Accompanying-speech sub-flow: after the deck is done, clicking the CTA
   // generates a defense speech inline and opens it in a new tab.
@@ -348,6 +346,10 @@ export function PresentationEditor({ answers, onCreateAccompanyingText, onHome }
     const timers: ReturnType<typeof setTimeout>[] = [];
     const wait = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms)));
     const add = (id: MsgId) => setShown((prev) => [...prev, id]);
+
+    // Preloaded (an already-finished presentation): show the completed deck
+    // immediately and skip the generation animation.
+    if (preloaded) return;
 
     (async () => {
       // 1. Recap what the user asked for.
@@ -420,10 +422,21 @@ export function PresentationEditor({ answers, onCreateAccompanyingText, onHome }
       ? " и добавляю твои изображения"
       : " и подбираю иллюстрации нейросетью";
 
+  const projTitle = answers.title || "Новый проект";
+  const sidebarWorks: SidebarWork[] = [
+    { id: "pres", title: projTitle, type: "Презентация", kind: "slides", active: activeTab === "presentation", onClick: () => openTab("presentation") },
+    ...(speechStarted
+      ? [{ id: "speech", title: projTitle, type: "Сопроводительный текст", kind: "doc" as const, active: activeTab === "speech", onClick: () => openTab("speech") }]
+      : []),
+    { id: "w1", title: "Влияние римской культуры", type: "Текстовая работа", kind: "doc" as const, onClick: () => openTab("text") },
+    { id: "w2", title: "Древний Рим: Легенды и мифы", type: "Презентация", kind: "slides" as const, onClick: () => openTab("presentation") },
+  ];
+
   return (
     <div className="bg-white content-stretch flex flex-col items-center relative size-full h-svh overflow-hidden" data-name="Container">
       <Header title={answers.title || "Новый проект"} onLogoClick={onHome} />
       <div className="content-stretch flex flex-[1_0_0] items-start min-h-px overflow-hidden relative w-full" data-name="Document Container">
+        <LeftBar works={sidebarWorks} onAdd={onHome} />
         <MainColumn slideCount={slideCount} answers={answers} activeTab={activeTab} onSelectTab={openTab} onCloseTab={closeTab} closedTabs={closedTabs} speechStarted={speechStarted} speechReady={speechReady} speechTopic={topic} />
         <div className="bg-white h-full max-w-[720px] relative shrink-0 w-[400px] flex flex-col" data-name="Chat">
           {/* Scrolling conversation */}
@@ -455,8 +468,14 @@ export function PresentationEditor({ answers, onCreateAccompanyingText, onHome }
                 <FadeIn>
                   <AssistantText>
                     <p className="mb-[8px] leading-[24px]">{`Готово — презентация собрана! ✨ ${total} слайдов в дизайне «${designLabel}»${withImages ? ", с заголовками, тезисами и иллюстрациями" : ", с заголовками и тезисами"}.`}</p>
-                    <p className="leading-[24px]">Хочешь, подготовлю сопроводительный текст для выступления на защите? 👇</p>
+                    <p className="leading-[24px]">Скоро откроем полный доступ к презентации — скачивание, редактирование слайдов и работу онлайн.</p>
                   </AssistantText>
+                </FadeIn>
+              )}
+
+              {has("done") && (
+                <FadeIn>
+                  <AssistantText>Хочешь, подготовлю сопроводительный текст для выступления на защите? 👇</AssistantText>
                 </FadeIn>
               )}
 
@@ -498,7 +517,7 @@ export function PresentationEditor({ answers, onCreateAccompanyingText, onHome }
                   <StudyProgress ready={slideCount} total={THUMBS.length} />
                 </motion.div>
               )}
-              {pinned === "cta" && (
+              {pinned === "cta" && !speechStarted && (
                 <motion.div
                   key="cta"
                   initial={{ opacity: 0, y: 12 }}

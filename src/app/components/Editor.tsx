@@ -4,7 +4,8 @@ import svgPaths from "../../imports/Container/svg-0pu0u654b0";
 import imgResearch from "../../imports/Container/f2eea789d3e9227b9b48fe84adf1c0508588122e.png";
 import imgPresentation from "../../imports/Container/cd48125659b1ac4302b67815bc7ec52359993fc9.png";
 import imgTypewriter from "../../imports/Container-1/7e33a3f47864f4a92cd0cabd838a401afb8a9924.png";
-import imgEmptyPreview from "../imports/materials/empty-preview.png";
+import imgToolSkills from "../imports/materials/tool-skills.png";
+import imgToolScheduled from "../imports/materials/tool-scheduled.png";
 import inputSvgPaths from "../../imports/Input/svg-q8l6ot7t82";
 import presSvgPaths from "../../imports/Container-3/svg-nniovhgei8";
 import { Answers } from "./questionnaire/answers";
@@ -19,8 +20,10 @@ import {
   Slides,
   SpeechDocument,
   StudyProgress,
+  SubscriptionCard,
   THUMBS,
 } from "./presentation-parts";
+import { LeftBar, type SidebarWork } from "./workspace-parts";
 
 // Pause glyph (shown in the composer while the assistant is generating).
 const pausePath = inputSvgPaths.pf2bc800;
@@ -118,14 +121,17 @@ const TAB_ICONS: Record<WorkspaceTab, TabIcon> = {
   speech: { path: svgPaths.p2fcdc480, viewBox: "0 0 15 16.6488", inset: "4.26% 12.5% 12.5% 12.5%" },
 };
 
-function TabItem({ id, label, active, onSelect, onClose, closable }: { id: WorkspaceTab; label: string; active: boolean; onSelect: (t: WorkspaceTab) => void; onClose?: (t: WorkspaceTab) => void; closable?: boolean }) {
+function TabItem({ id, label, subtitle, active, onSelect, onClose, closable }: { id: WorkspaceTab; label: string; subtitle?: string; active: boolean; onSelect: (t: WorkspaceTab) => void; onClose?: (t: WorkspaceTab) => void; closable?: boolean }) {
   const icon = TAB_ICONS[id];
   const showClose = active && !!closable && !!onClose;
+  // Work tabs carry the project/topic name on a second line; the materials tab
+  // stays single-line.
+  const showSubtitle = id !== "materials" && !!subtitle;
   return (
     <button
       type="button"
       onClick={() => onSelect(id)}
-      className={`content-stretch flex gap-[8px] items-center justify-center py-[12px] relative shrink-0 cursor-pointer ${active ? `border-b-2 border-[#232323] ${showClose ? "pl-[20px] pr-[12px]" : "px-[20px]"}` : "px-[20px]"}`}
+      className={`content-stretch flex gap-[8px] h-full items-center justify-center relative shrink-0 cursor-pointer border-b-4 ${active ? "border-[#286aff]" : "border-transparent"} ${showClose ? "pl-[20px] pr-[12px]" : "px-[20px]"}`}
     >
       <div className="overflow-clip relative shrink-0 size-[20px]">
         <div className="absolute" style={{ inset: icon.inset }}>
@@ -134,7 +140,14 @@ function TabItem({ id, label, active, onSelect, onClose, closable }: { id: Works
           </svg>
         </div>
       </div>
-      <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] whitespace-nowrap">{label}</p>
+      {showSubtitle ? (
+        <span className="content-stretch flex flex-col items-start justify-center">
+          <span className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] whitespace-nowrap">{label}</span>
+          <span className="font-['Oceanic_Grotesk:Regular',sans-serif] leading-[16px] text-[#7a7f82] text-[12px] max-w-[180px] overflow-hidden text-ellipsis whitespace-nowrap">{subtitle}</span>
+        </span>
+      ) : (
+        <span className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] whitespace-nowrap">{label}</span>
+      )}
       {showClose && (
         <span
           role="button"
@@ -158,7 +171,7 @@ function TabItem({ id, label, active, onSelect, onClose, closable }: { id: Works
 }
 
 const TAB_LABELS: Record<WorkspaceTab, string> = {
-  materials: "Материалы и работы",
+  materials: "Материалы и инструменты",
   text: "Текстовая работа",
   presentation: "Презентация",
   speech: "Сопроводительный текст",
@@ -170,22 +183,24 @@ export function Tabs({
   active,
   onSelect,
   onClose,
+  subtitle,
   tabs = ["materials", "text", "presentation"],
 }: {
   active: WorkspaceTab;
   onSelect: (t: WorkspaceTab) => void;
   onClose?: (t: WorkspaceTab) => void;
+  subtitle?: string;
   tabs?: WorkspaceTab[];
 }) {
   return (
     <div className="bg-white relative shrink-0 w-full" data-name="Editor Bar">
       <div className="overflow-clip size-full">
-        <div className="content-stretch flex items-start px-[32px] relative size-full">
-          <div className="content-stretch flex gap-[2px] items-center relative shrink-0">
+        <div className="content-stretch flex h-[53px] items-stretch px-[32px] relative size-full">
+          <div className="content-stretch flex gap-[2px] items-stretch relative shrink-0">
             {tabs.map((id) => (
               <Fragment key={id}>
-                <TabItem id={id} label={TAB_LABELS[id]} active={active === id} onSelect={onSelect} onClose={onClose} closable={tabs.length > 1} />
-                <div className="h-[44px] w-px bg-[#e4ebef]" />
+                <TabItem id={id} label={TAB_LABELS[id]} subtitle={subtitle} active={active === id} onSelect={onSelect} onClose={onClose} closable={tabs.length > 1} />
+                <div className="self-center h-[44px] w-px bg-[#e4ebef]" />
               </Fragment>
             ))}
           </div>
@@ -207,13 +222,14 @@ export type Work = { tab: WorkspaceTab; title: string; subtitle: string; icon: s
 /* --- Materials tab: file-browser sidebar + file preview (Figma 7520:7389) --- */
 
 // Small monochrome glyphs used across the materials sidebar.
-function MatIcon({ name, className = "size-[20px]" }: { name: "search" | "plus" | "chevron" | "folder" | "doc" | "image" | "video" | "link"; className?: string }) {
+function MatIcon({ name, className = "size-[20px]" }: { name: "search" | "plus" | "chevron" | "folder" | "doc" | "image" | "video" | "link" | "upload"; className?: string }) {
   const stroke = "#7a7f82";
   const common = { fill: "none", stroke, strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg className={className} viewBox="0 0 20 20" aria-hidden>
       {name === "search" && (<><circle cx="9" cy="9" r="6" {...common} /><path d="m17 17-3.2-3.2" {...common} /></>)}
       {name === "plus" && (<path d="M10 4v12M4 10h12" {...common} stroke="#232323" />)}
+      {name === "upload" && (<><path d="M10 13V4M6.5 7.2 10 3.7l3.5 3.5" {...common} stroke="#232323" /><path d="M4 13.5v1.5c0 .6.4 1 1 1h10c.6 0 1-.4 1-1v-1.5" {...common} stroke="#232323" /></>)}
       {name === "chevron" && (<path d="m5 8 5 5 5-5" {...common} />)}
       {name === "folder" && (<path d="M2.5 6.2c0-.9.7-1.6 1.6-1.6h3l1.6 1.8h5.7c.9 0 1.6.7 1.6 1.6v5.6c0 .9-.7 1.6-1.6 1.6H4.1c-.9 0-1.6-.7-1.6-1.6z" {...common} />)}
       {name === "doc" && (<><path d="M5 2.8h5.5L15 7.3v9.9c0 .6-.5 1-1 1H5c-.6 0-1-.5-1-1V3.8c0-.6.4-1 1-1z" {...common} /><path d="M10.3 3v4.2H14.7M6.5 11h6M6.5 13.7h4" {...common} /></>)}
@@ -291,25 +307,61 @@ function FileGlyph({ kind, className = "size-[32px]" }: { kind: FileKind; classN
 
 type MaterialItem = { name: string; meta: string; kind: FileKind; onClick?: () => void };
 
-function MaterialRow({ item }: { item: MaterialItem }) {
-  const isFolder = item.kind === "folder";
-  const Wrapper: "button" | "div" = item.onClick ? "button" : "div";
+// A single file/work row: colored file-type glyph + name + "type • date".
+function AssetRow({ name, meta, kind, onClick }: MaterialItem) {
+  const Wrapper: "button" | "div" = onClick ? "button" : "div";
+  const [type, date] = meta.split(" • ");
   return (
     <Wrapper
-      {...(item.onClick ? { type: "button", onClick: item.onClick } : {})}
-      className={`flex gap-[8px] items-center relative w-full text-left rounded-[8px] px-[4px] py-[4px] -mx-[4px] transition-colors ${item.onClick ? "cursor-pointer hover:bg-[#f2f6f8]" : ""}`}
+      {...(onClick ? { type: "button", onClick } : {})}
+      className={`flex gap-[8px] items-center relative w-full text-left rounded-[8px] px-[6px] py-[6px] transition-colors ${onClick ? "cursor-pointer hover:bg-[#f2f6f8]" : ""}`}
     >
-      <FileGlyph kind={item.kind} className={isFolder ? "size-[24px]" : "size-[32px]"} />
+      <FileGlyph kind={kind} className="size-[32px]" />
       <div className="content-stretch flex flex-1 flex-col items-start justify-center min-w-px">
-        <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] w-full overflow-hidden text-ellipsis whitespace-nowrap">{item.name}</p>
-        <div className="flex gap-[4px] items-center font-['Oceanic_Grotesk:Regular',sans-serif] leading-[16px] text-[#7a7f82] text-[12px]">
-          <span>{item.meta.split(" • ")[0]}</span>
-          <span>•</span>
-          <span>{item.meta.split(" • ")[1]}</span>
+        <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] w-full overflow-hidden text-ellipsis whitespace-nowrap">{name}</p>
+        <div className="flex gap-[4px] items-center font-['Oceanic_Grotesk:Regular',sans-serif] leading-[16px] text-[#7a7f82] text-[12px] whitespace-nowrap">
+          <span>{type}</span>
+          {date && <span>•</span>}
+          {date && <span>{date}</span>}
         </div>
       </div>
-      {isFolder && <MatIcon name="chevron" className="size-[20px] shrink-0" />}
     </Wrapper>
+  );
+}
+
+type FolderFile = { name: string; meta: string; kind: FileKind };
+type FolderData = { name: string; meta: string; files?: FolderFile[] };
+
+// Expandable folder row: folder glyph + name/meta + chevron; nested files
+// reveal underneath when open.
+function FolderRow({ folder, open, onToggle }: { folder: FolderData; open: boolean; onToggle: () => void }) {
+  const [type, count] = folder.meta.split(" • ");
+  return (
+    <div className="w-full">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex gap-[8px] items-center w-full text-left rounded-[8px] px-[6px] py-[6px] cursor-pointer hover:bg-[#f2f6f8] transition-colors"
+      >
+        <MatIcon name="folder" className="size-[24px] shrink-0" />
+        <div className="content-stretch flex flex-1 flex-col items-start justify-center min-w-px">
+          <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] text-[#232323] text-[14px] w-full overflow-hidden text-ellipsis whitespace-nowrap">{folder.name}</p>
+          <div className="flex gap-[4px] items-center font-['Oceanic_Grotesk:Regular',sans-serif] leading-[16px] text-[#7a7f82] text-[12px] whitespace-nowrap">
+            <span>{type}</span>
+            {count && <span>•</span>}
+            {count && <span>{count}</span>}
+          </div>
+        </div>
+        {folder.files && <MatIcon name="chevron" className={`size-[20px] shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />}
+      </button>
+      {open && folder.files && (
+        <div className="content-stretch flex flex-col gap-[8px] items-start pl-[32px] pt-[8px] w-full">
+          {folder.files.map((f) => (
+            <AssetRow key={f.name} name={f.name} meta={f.meta} kind={f.kind} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -331,31 +383,86 @@ const SAMPLE_WORKS: { name: string; type: string; date: string; tab: WorkspaceTa
   { name: "Основы Древней Греции", type: "Презентация", date: "3 января", tab: "presentation" },
 ];
 
-// Static sample folders shown alongside the project's real deliverables.
-const SAMPLE_FOLDERS: MaterialItem[] = [
-  { name: "Источники", meta: "Папка • 205 файлов", kind: "folder" },
-  { name: "Загруженные файлы", meta: "Папка • 13 файлов", kind: "folder" },
-  { name: "doc_img_0.png", meta: "Изображение • 24 марта", kind: "image" },
-  { name: "История России.pdf", meta: "Текстовый документ • 13 марта", kind: "pdf" },
-  { name: "tutorial_product design.mp4", meta: "Видео • 4 марта", kind: "video" },
-  { name: "http://yandex.ru", meta: "Ссылка • 1 апреля", kind: "link" },
+// Static sample folders; "Загруженные файлы" holds the loose files and is
+// expanded by default to match the design.
+const SAMPLE_FOLDERS: FolderData[] = [
+  { name: "Источники", meta: "Папка • 205 файлов" },
+  {
+    name: "Загруженные файлы",
+    meta: "Папка • 13 файлов",
+    files: [
+      { name: "doc_img_0.png", meta: "Изображение • 24 марта", kind: "image" },
+      { name: "История России.pdf", meta: "Текстовый документ • 13 марта", kind: "pdf" },
+      { name: "tutorial_product design.mp4", meta: "Видео • 4 марта", kind: "video" },
+      { name: "http://yandex.ru", meta: "Ссылка • 1 апреля", kind: "link" },
+    ],
+  },
+  { name: "Артефакты", meta: "Папка • 205 файлов" },
 ];
 
-function FilePreview() {
+/* --- "Инструменты" column: project-level tool cards (Figma 7717:18007) --- */
+
+function ToolActionButton({ icon, label, onClick }: { icon: "plus" | "upload" | "search"; label: string; onClick?: () => void }) {
   return (
-    <div className="bg-[#f2f6f8] flex-1 relative rounded-[20px] self-stretch min-h-[420px]">
-      <div aria-hidden className="absolute border border-[#e4ebef] border-solid inset-0 pointer-events-none rounded-[20px]" />
-      <div className="absolute inset-0 flex flex-col gap-[10px] items-center justify-center p-[64px]">
-        <div className="relative shrink-0 size-[178px]">
-          <img alt="" className="absolute inset-0 max-w-none object-contain pointer-events-none size-full" src={imgEmptyPreview} />
+    <button
+      type="button"
+      onClick={onClick}
+      className="bg-white border border-[#e4ebef] border-solid content-stretch flex h-[36px] items-center justify-center min-h-[36px] p-[8px] relative rounded-[8px] shrink-0 cursor-pointer hover:bg-[#f2f6f8] transition-colors"
+    >
+      <MatIcon name={icon} className="size-[20px] shrink-0" />
+      <span className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[20px] px-[8px] text-[#232323] text-[14px] whitespace-nowrap">{label}</span>
+    </button>
+  );
+}
+
+function ToolCard({ title, desc, illustration, children }: { title: string; desc: string; illustration?: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white border border-[#e4ebef] border-solid content-stretch flex gap-[12px] items-start p-[20px] relative rounded-[20px] shrink-0 w-full">
+      <div className="content-stretch flex flex-1 flex-col gap-[12px] items-start min-w-px relative">
+        <div className="content-stretch flex flex-col items-start relative shrink-0 w-full">
+          <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[24px] text-[#232323] text-[16px] w-full">{title}</p>
+          <p className="font-['Oceanic_Grotesk:Regular',sans-serif] leading-[20px] text-[#626669] text-[14px] w-full">{desc}</p>
         </div>
-        <p className="font-['Oceanic_Grotesk:Regular',sans-serif] leading-[24px] text-[#7a7f82] text-[16px] text-center max-w-[320px]">Выбери файл, чтобы увидеть превью</p>
+        <div className="content-stretch flex gap-[8px] items-start relative shrink-0">{children}</div>
+      </div>
+      {illustration && (
+        <div className="h-[90px] relative shrink-0 w-[80px]">
+          <img alt="" className="absolute inset-0 max-w-none object-contain pointer-events-none size-full" src={illustration} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ToolsColumn() {
+  const { open: openPaywall } = usePaywall();
+  return (
+    <div className="border-[#e4ebef] border-l border-solid content-stretch flex flex-1 flex-col gap-[16px] h-full items-start min-w-px overflow-y-auto p-[32px] relative">
+      <p className="font-['Oceanic_Grotesk:Medium',sans-serif] leading-[28px] text-[#232323] text-[20px] w-full">Инструменты</p>
+      <div className="content-stretch flex flex-col gap-[12px] items-start relative shrink-0 w-full">
+        <ToolCard title="Инструкции" desc="Руководство, как Кэмп отвечает во всех задачах этого проекта">
+          <ToolActionButton icon="plus" label="Добавить" onClick={openPaywall} />
+        </ToolCard>
+        <ToolCard title="Навыки" desc="Используй повторяющиеся рабочие процессы в задачах, когда это необходимо" illustration={imgToolSkills}>
+          <ToolActionButton icon="plus" label="Добавить" onClick={openPaywall} />
+        </ToolCard>
+        <ToolCard title="Файлы и источники" desc="Прикрепляй файлы и веб-страницы, чтобы Кэмп мог использовать их во всех задачах">
+          <ToolActionButton icon="upload" label="Загрузить" onClick={openPaywall} />
+          <ToolActionButton icon="search" label="Найти в интернете" onClick={openPaywall} />
+        </ToolCard>
+        <ToolCard title="Запланированные задачи" desc="Запускай задачи в заданное время в рамках этого проекта" illustration={imgToolScheduled}>
+          <ToolActionButton icon="plus" label="Добавить" onClick={openPaywall} />
+        </ToolCard>
       </div>
     </div>
   );
 }
 
 export function MaterialsView({ works, onOpen }: { works: Work[]; onOpen: (t: WorkspaceTab) => void }) {
+  // "Загруженные файлы" starts expanded, matching the design.
+  const [expanded, setExpanded] = useState<string[]>(["Загруженные файлы"]);
+  const toggle = (name: string) => setExpanded((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name]));
+
   const readyWorks: MaterialItem[] = works
     .filter((w) => w.ready)
     .map((w) => ({
@@ -377,38 +484,33 @@ export function MaterialsView({ works, onOpen }: { works: Work[]; onOpen: (t: Wo
   ];
 
   return (
-    <div className="flex flex-1 gap-[24px] items-stretch w-full max-w-[1280px] min-h-0">
-      {/* Sidebar: materials browser */}
-      <div className="content-stretch flex flex-1 flex-col gap-[20px] items-start min-w-px self-stretch overflow-y-auto pr-[4px]">
+    <div className="flex h-full items-stretch w-full">
+      {/* Left: materials browser */}
+      <div className="content-stretch flex flex-1 flex-col gap-[20px] h-full items-start min-w-px overflow-y-auto pb-[20px] pt-[32px] px-[32px] relative">
         <div className="flex gap-[12px] items-center w-full">
-          <p className="flex-1 font-['Oceanic_Grotesk:Medium',sans-serif] leading-[32px] text-[#232323] text-[24px] min-w-px">Материалы</p>
-          <div className="flex items-center">
-            <button type="button" aria-label="Поиск" className="bg-white flex items-center justify-center size-[36px] rounded-[8px] cursor-pointer hover:bg-[#f2f6f8] transition-colors">
-              <MatIcon name="search" />
-            </button>
-            <button type="button" aria-label="Добавить" className="bg-white flex items-center justify-center size-[36px] rounded-[8px] cursor-pointer hover:bg-[#f2f6f8] transition-colors">
-              <MatIcon name="plus" />
-            </button>
-          </div>
+          <p className="flex-1 font-['Oceanic_Grotesk:Medium',sans-serif] leading-[28px] text-[#232323] text-[20px] min-w-px">Материалы</p>
+          <button type="button" aria-label="Поиск" className="bg-white flex items-center justify-center size-[36px] rounded-[8px] cursor-pointer hover:bg-[#f2f6f8] transition-colors">
+            <MatIcon name="search" />
+          </button>
         </div>
 
         {myWorks.length > 0 && (
           <MaterialSection label="Мои работы">
             {myWorks.map((item) => (
-              <MaterialRow key={item.name} item={item} />
+              <AssetRow key={item.name} name={item.name} meta={item.meta} kind={item.kind} onClick={item.onClick} />
             ))}
           </MaterialSection>
         )}
 
         <MaterialSection label="Папки">
-          {SAMPLE_FOLDERS.map((item) => (
-            <MaterialRow key={item.name} item={item} />
+          {SAMPLE_FOLDERS.map((folder) => (
+            <FolderRow key={folder.name} folder={folder} open={expanded.includes(folder.name)} onToggle={() => toggle(folder.name)} />
           ))}
         </MaterialSection>
       </div>
 
-      {/* File preview (empty state) */}
-      <FilePreview />
+      {/* Right: project tools */}
+      <ToolsColumn />
     </div>
   );
 }
@@ -500,18 +602,15 @@ function MainContent({
     ...(speechStarted ? (["speech"] as WorkspaceTab[]) : []),
   ];
   const visibleTabs = allTabs.filter((t) => !closedTabs.includes(t));
+  const rawTopic = (answers.title || "").trim();
+  const topicLabel = rawTopic ? rawTopic.charAt(0).toUpperCase() + rawTopic.slice(1) : "";
   return (
     <div className="content-stretch flex flex-[1_0_0] flex-col h-full items-start justify-center min-w-px relative" data-name="Main Content">
-      <Tabs active={activeTab} onSelect={onSelectTab} onClose={onCloseTab} tabs={visibleTabs} />
-      <div className={`${activeTab === "materials" ? "bg-white" : "bg-[#f2f6f8]"} flex-[1_0_0] min-h-px relative w-full overflow-y-auto`} data-name="Container">
+      <div className="bg-[#f2f6f8] overflow-y-auto flex-[1_0_0] min-h-px relative w-full" data-name="Container">
         <div className="flex flex-col items-center min-h-full">
           <div className="content-stretch flex flex-col items-center pb-[20px] pt-[32px] px-[32px] relative w-full flex-1">
             <AnimatePresence mode="wait">
-              {activeTab === "materials" ? (
-                <motion.div key="materials" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="w-full flex flex-1 flex-col items-center min-h-0">
-                  <MaterialsView works={works} onOpen={onSelectTab} />
-                </motion.div>
-              ) : activeTab === "presentation" ? (
+              {activeTab === "presentation" ? (
                 presSlideCount > 0 ? (
                   <motion.div key="pres-slides" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} className="w-full flex flex-col items-center">
                     <Slides count={presSlideCount} complete={presComplete} />
@@ -943,7 +1042,7 @@ function ChatQuestion({ title, children }: { title: string; children: React.Reac
   );
 }
 
-function ChatPanel({ answers, flow }: { answers: Answers; flow: "text" | "presentation" }) {
+function ChatPanel({ answers, flow, onHome, preloaded = false }: { answers: Answers; flow: "text" | "presentation"; onHome?: () => void; preloaded?: boolean }) {
   const workLabel = flow === "presentation" ? "презентацию" : "работу";
 
   // Pull real context from the questionnaire so the chat sounds like it's
@@ -965,9 +1064,9 @@ function ChatPanel({ answers, flow }: { answers: Answers; flow: "text" | "presen
   ] as const;
   type StepId = (typeof steps)[number];
 
-  const [shown, setShown] = useState<StepId[]>([]);
+  const [shown, setShown] = useState<StepId[]>(preloaded ? [...steps] : []);
   const [typing, setTyping] = useState(false);
-  const [workVisible, setWorkVisible] = useState(false);
+  const [workVisible, setWorkVisible] = useState(preloaded);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("text");
   const [closedTabs, setClosedTabs] = useState<WorkspaceTab[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1053,6 +1152,10 @@ function ChatPanel({ answers, flow }: { answers: Answers; flow: "text" | "presen
     const timers: ReturnType<typeof setTimeout>[] = [];
     const wait = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms)));
     const reveal = (id: StepId) => setShown((prev) => [...prev, id]);
+
+    // Preloaded (an already-finished work): everything is shown up-front, so
+    // skip the staged generation animation entirely.
+    if (preloaded) return;
 
     // Longer, gentler pacing: a beat before "typing", then a typing spell whose
     // length scales with how much the step produces, then the reveal.
@@ -1144,8 +1247,24 @@ function ChatPanel({ answers, flow }: { answers: Answers; flow: "text" | "presen
 
   const has = (id: StepId) => shown.includes(id);
 
+  // Left menu "Созданные работы": the current project's works (clickable to open
+  // in the workspace) plus a small sample library.
+  const projTitle = answers.title || "Новый проект";
+  const sidebarWorks: SidebarWork[] = [
+    { id: "text", title: projTitle, type: "Текстовая работа", kind: "doc", active: activeTab === "text", onClick: () => openWork("text") },
+    ...((presGenStarted || presDone)
+      ? [{ id: "pres", title: projTitle, type: "Презентация", kind: "slides" as const, active: activeTab === "presentation", onClick: () => openWork("presentation") }]
+      : []),
+    ...(speechStarted
+      ? [{ id: "speech", title: projTitle, type: "Сопроводительный текст", kind: "doc" as const, active: activeTab === "speech", onClick: () => openWork("speech") }]
+      : []),
+    { id: "w1", title: "Влияние римской культуры", type: "Текстовая работа", kind: "doc" as const, onClick: () => openWork("text") },
+    { id: "w2", title: "Древний Рим: Легенды и мифы", type: "Презентация", kind: "slides" as const, onClick: () => openWork("presentation") },
+  ];
+
   return (
     <>
+      <LeftBar works={sidebarWorks} onAdd={onHome} />
       <MainContentBridge
         workVisible={workVisible}
         answers={answers}
@@ -1209,8 +1328,8 @@ function ChatPanel({ answers, flow }: { answers: Answers; flow: "text" | "presen
               <FadeIn>
                 <AssistantText>
                   <p className="mb-[8px] leading-[24px]">{flow === "presentation" ? "Готово — презентация собрана! ✨" : "Готово — работа написана! ✨"}</p>
-                  <p className="mb-[8px] leading-[24px]">Прошёлся по оформлению, проставил сноски на источники и собрал список литературы. Полный текст лежит в редакторе слева.</p>
-                  {flow === "text" && <p className="leading-[24px]">Если готовишься к защите — могу собрать по этой работе презентацию. 👇</p>}
+                  <p className="mb-[8px] leading-[24px]">Прошёлся по оформлению, проставил сноски на источники и собрал список литературы.</p>
+                  <p className="leading-[24px]">Оформи подписку, чтобы открыть полный доступ к работе — скачивание, копирование и редактирование онлайн. 👇</p>
                 </AssistantText>
                 {flow === "text" && !presAsking && (
                   <div className="mt-[16px] w-full">
@@ -1422,16 +1541,18 @@ export function Editor({
   answers,
   flow = "text",
   onHome,
+  preloaded = false,
 }: {
   answers: Answers;
   flow?: "text" | "presentation";
   onHome?: () => void;
+  preloaded?: boolean;
 }) {
   return (
     <div className="bg-white content-stretch flex flex-col items-center relative size-full h-svh overflow-hidden" data-name="Container">
       <Header title={answers.title || "Новый проект"} onLogoClick={onHome} />
       <div className="content-stretch flex flex-[1_0_0] items-start min-h-px overflow-hidden relative w-full" data-name="Document Container">
-        <ChatPanel answers={answers} flow={flow} />
+        <ChatPanel answers={answers} flow={flow} onHome={onHome} preloaded={preloaded} />
       </div>
     </div>
   );

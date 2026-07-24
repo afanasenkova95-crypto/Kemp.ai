@@ -6,6 +6,9 @@ dist
 
 # local env / editor
 *.local
+vite.kemp-cowork.config.ts
+vite.kemp-single.config.mjs
+Kemp-flow-preview.html
 .DS_Store
 .vite
 .env
