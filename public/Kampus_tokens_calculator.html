@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кэмп · Калькулятор токенов и тарифов</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --line:#e6e8ee; --line2:#eef0f4;
+    --txt:#161923; --muted:#6b7280; --accent:#5b4fe0; --accent-soft:#eeecfd;
+    --good:#0f9d6b; --good-soft:#e7f6ef; --bad:#e0483e; --bad-soft:#fdecea; --warn:#b7791f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;padding:0 0 80px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header{padding:40px 0 8px}
+  h1{font-size:26px;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;max-width:780px}
+  h2{font-size:18px;margin:34px 0 3px;font-weight:650;letter-spacing:-.01em}
+  .h2note{color:var(--muted);font-size:13px;margin:0 0 14px;max-width:820px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px;margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(20,25,35,.03)}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)} .g5{grid-template-columns:repeat(5,1fr)}
+  @media(max-width:820px){.g4,.g5{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.g4,.g5{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=number],select{width:100%;background:#fff;border:1px solid var(--line);
+    color:var(--txt);border-radius:9px;padding:9px 10px;font-size:15px;outline:none}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .field{margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line2)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+  td input{max-width:100px;text-align:right;padding:6px 8px;font-size:14px}
+  .tok{color:var(--accent);font-weight:700}
+  .num{font-variant-numeric:tabular-nums}
+  .kpi{background:#fafbfc;border:1px solid var(--line2);border-radius:11px;padding:13px 15px}
+  .kpi .v{font-size:22px;font-weight:750} .kpi .l{font-size:12px;color:var(--muted);margin-top:3px}
+  .good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)} .muted{color:var(--muted)}
+  .foot{color:var(--muted);font-size:12.5px;margin:6px 0 4px}
+  .note{background:var(--accent-soft);border:1px solid #ddd8fb;border-radius:12px;padding:14px 16px;font-size:13.5px;color:#2f2b52}
+  .note.warn{background:#fdf6e9;border-color:#f2e2bf;color:#5c4813}
+  .row-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+  .row-controls .field{margin:0;min-width:150px}
+  small.hint{color:var(--muted);font-size:11.5px;display:block;margin-top:3px}
+  .pill{display:inline-block;background:var(--good-soft);color:var(--good);border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:600}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  /* segmented */
+  .seg{display:inline-flex;background:#f0f1f5;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:transparent;border:none;color:var(--muted);padding:8px 15px;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  /* paywall */
+  .pw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+  @media(max-width:820px){.pw-grid{grid-template-columns:1fr}}
+  .pw{border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;background:#fff}
+  .pw.mid{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .pw .name{font-size:15px;font-weight:700}
+  .pw .price{font-size:30px;font-weight:800;margin:8px 0 0;letter-spacing:-.02em}
+  .pw .price small{font-size:14px;font-weight:500;color:var(--muted)}
+  .pw .permo{font-size:12.5px;color:var(--muted);margin-top:2px;min-height:16px}
+  .pw ul{list-style:none;padding:0;margin:14px 0 0;font-size:13.5px}
+  .pw li{padding:7px 0;border-bottom:1px solid var(--line2);display:flex;gap:8px;align-items:flex-start}
+  .pw .learn{margin-top:12px;background:#faf9fe;border:1px solid #e9e6fb;border-radius:10px;padding:10px 12px}
+  .pw .learn .lh{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px;font-weight:600}
+  .pw .learn .r{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0}
+  .pw .cta{margin-top:auto;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:650;cursor:pointer}
+  .pw.mid .cta{padding:14px;font-size:15px}
+  .pw .badge{margin-top:10px;font-size:12px;border-radius:8px;padding:6px 9px;text-align:center;background:#f5f6f8;color:var(--muted)}
+  .pw .badge.ok{background:var(--good-soft);color:var(--good)} .pw .badge.bad{background:var(--bad-soft);color:var(--bad)}
+  /* feature list */
+  .pw li .ok{color:var(--accent);flex:0 0 auto;font-weight:700}
+  .pw li.off{color:var(--muted)}
+  .pw li.off .ok{color:#c3c7d1}
+  .pw .price .old{font-size:18px;color:var(--muted);text-decoration:line-through;font-weight:600;margin-right:6px}
+  .pw .tagline{display:inline-block;background:var(--good-soft);color:var(--good);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;margin-top:10px}
+  .pw .popular{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;padding:4px 12px;border-radius:999px}
+  .pw{position:relative}
+  .pw .guar{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center}
+  /* help tooltip */
+  .help{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;
+    background:#e7e9ef;color:#6b7280;font-size:11px;cursor:help;margin-left:5px;flex:0 0 auto}
+  .help .tip{position:absolute;bottom:135%;left:50%;transform:translateX(-50%);width:280px;background:#fff;color:var(--txt);
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:12.5px;text-align:left;
+    opacity:0;visibility:hidden;transition:.12s;z-index:30;box-shadow:0 12px 34px rgba(20,25,35,.16)}
+  .help:hover .tip{opacity:1;visibility:visible}
+  .tip .th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin-bottom:8px}
+  .tip .cr{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line2)}
+  .tip .cr b{color:var(--accent);font-variant-numeric:tabular-nums}
+  .tip .tn{margin-top:9px;font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Кэмп · Калькулятор токенов и тарифов</h1>
+  <p class="sub">Тарифы 399/599/900, надбавка на крипто-курс, списание за чат, единый кошелёк токенов.</p>
+</header>
+
+<!-- 1. ПАРАМЕТРЫ -->
+<h2>1. Базовые параметры</h2>
+<p class="h2note">Крипто-надбавку закладываем сразу в списание: за действие снимаем токены по реальной себестоимости (с надбавкой). Тогда 1 токен = наша реальная себестоимость, а маржа не зависит от курса крипты.</p>
+<div class="card">
+  <div class="grid g5">
+    <div class="field"><label>Курс ЦБ, ₽/$</label><input type="number" id="rate" value="78.55" step="0.5"><small class="hint">из бюджета</small></div>
+    <div class="field"><label>Крипто-надбавка, %</label><input type="number" id="surcharge" value="25" step="1"><small class="hint">+25% (цель +15%)</small></div>
+    <div class="field"><label>Себест. 1 токена, ₽</label><input type="number" id="peg" value="0.05" step="0.01"><small class="hint">1 токен = 0,05₽ реальной себест.</small></div>
+    <div class="field"><label>Приветственных токенов</label><input type="number" id="welcome" value="100" step="10"><small class="hint">единоразово</small></div>
+    <div class="field"><label>Новых юзеров/мес</label><input type="number" id="newusers" value="10000" step="1000"></div>
+  </div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="kpi"><div class="v"><span id="rateEff">98,2</span> ₽/$</div><div class="l">эфф. курс (с надбавкой)</div></div>
+    <div class="kpi"><div class="v"><span id="welcomeCost">5</span> ₽</div><div class="l">себест. 1 бонуса</div></div>
+    <div class="kpi"><div class="v warn"><span id="welcomeTotal">50 000</span> ₽</div><div class="l">приветственные всем/мес</div></div>
+    <div class="kpi"><div class="v muted"><span id="tokPerRub">20</span> ток</div><div class="l">= 1₽ себестоимости</div></div>
+  </div>
+  <div class="note">💡 <b>1 токен = 0,05₽ нашей реальной себестоимости.</b> Списываем за действие = реальная себест. действия (с надбавкой) ÷ 0,05. Работа 6₽ базовая → 7,5₽ с надбавкой → 150 токенов.
+  Крипто-надбавка сидит в списании (сколько токенов ест действие), а не в марже: если крипта дорожает, юзер получает меньше работ, а наша маржа стабильна.
+  Число 0,05 — это шкала (красивые сотни-тысячи вместо миллионов LLM-токенов); поменяешь на 0,1 — токенов везде вдвое меньше, проценты те же.</div>
+</div>
+
+<!-- 2. СПИСАНИЕ -->
+<h2>2. Списание токенов за действие</h2>
+<p class="h2note">Всё списывается из единого кошелька: тексты, презы, чат, обучение. Себестоимость — базовая (DeepSeek); «с надбавкой» — сколько реально платим мы.</p>
+<div class="card">
+  <table id="actTable">
+    <thead><tr><th>Действие</th><th>Себест. база, ₽ (ред.)</th><th>С надбавкой, ₽</th><th>Спишем у юзера</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="foot">Презентация — 3-5₽ (всегда с Deep Research). Чат — новое списание: реальная себест. ~0,15₽; размер списания настраивается ниже. Тема обучения — считаем сразу на DeepSeek (~18₽); на Gemini было бы ~140₽.</p>
+</div>
+
+<div class="card">
+  <div class="row-controls">
+    <div class="field"><label>Списываем за сообщение чата, токенов</label><input type="number" id="chatCharge" value="10" step="1"><small class="hint">10-15 токенов за сообщение</small></div>
+  </div>
+  <div class="grid g4">
+    <div class="kpi"><div class="v tok"><span id="chatRealTok">4</span> ток</div><div class="l">реальная себест. сообщения</div></div>
+    <div class="kpi"><div class="v"><span id="chatMargin">92</span>%</div><div class="l">маржа на списании за чат</div></div>
+    <div class="kpi"><div class="v tok"><span id="studyTok">450</span> ток</div><div class="l">спишем за изучение темы</div></div>
+    <div class="kpi"><div class="v"><span id="studyWorks">3</span></div><div class="l">тем изучения в базовый кошелёк</div></div>
+  </div>
+</div>
+
+<!-- 3. ТАРИФЫ -->
+<h2>3. Тарифы</h2>
+<p class="h2note">399/599/900 ₽ = 1500/3000/4500 токенов, дозировку не меняем. Маржа = 1 − эфф.себест.×токены ÷ цена. Красное — ниже цели 70%.</p>
+<div class="card">
+  <div class="row-controls">
+    <div class="field"><label>Целевая маржа, %</label><input type="number" id="target" value="70" step="1"></div>
+    <div class="field"><label>Себест. средней работы, ₽ (для «≈работ»)</label><input type="number" id="avgWork" value="15" step="0.5"><small class="hint">уточнить: 13,5 или 20</small></div>
+  </div>
+  <table id="tariffTable">
+    <thead><tr>
+      <th>Тариф</th><th>Цена, ₽ (ред.)</th><th>Токенов (ред.)</th><th>₽/токен</th>
+      <th title="токены × эфф. себест. 1 токена">Наша себест. (макс)</th><th>Маржа %</th><th>Статус</th><th>≈ Работ</th><th>Доступ к моделям</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="note" style="margin-top:6px;font-size:13px">
+    <b>Как считается «Наша себест. (макс)»</b> = токены тарифа × себест. 1 токена (0,05 ₽).<br>
+    Надбавка уже зашита в списание за действие, поэтому здесь берём чистые 0,05 ₽.
+    Пример «База»: 1500 × 0,05 = <b><span id="fBaseCost">75</span> ₽</b> (если юзер выжжет все токены). Маржа = (цена − себест.) ÷ цена.<br>
+    <span class="muted">«≈ Работ» = токены ÷ стоимость работы в токенах (с надбавкой) — только оценка, на себестоимость не влияет.</span>
+  </div>
+</div>
+
+<!-- 4. ПЕЙВОЛ -->
+<h2>4. Пейвол — как это увидит юзер</h2>
+<p class="h2note">Мокап (контент важнее дизайна). Числа тянутся из блоков выше. Бейдж маржи — внутренний, юзеру не виден.</p>
+<div class="card">
+  <div class="row-controls" style="justify-content:space-between">
+    <div class="field" style="min-width:auto">
+      <label>Период оплаты</label>
+      <div id="pwPeriod" class="seg"><button data-p="1" class="on">1 мес</button><button data-p="3">3 мес</button><button data-p="12">12 мес</button></div>
+    </div>
+    <div style="display:flex;gap:14px">
+      <div class="field" style="min-width:120px"><label>Скидка 3 мес, %</label><input type="number" id="disc3" value="15" step="1"></div>
+      <div class="field" style="min-width:120px"><label>Скидка 12 мес, %</label><input type="number" id="disc12" value="40" step="1"></div>
+    </div>
+  </div>
+  <div id="paywallCards" class="pw-grid"></div>
+  <p class="foot">Как у конкурентов: не пишем жёстко «X работ», а показываем баланс токенов и под «?» — сколько стоит каждое действие. Наведи на «?» у строки с токенами.</p>
+</div>
+
+<div class="note" style="margin-top:20px">
+  <b>Про маржу.</b> Так как надбавку закладываем в списание, наша себест. тарифа = токены × 0,05 ₽, и маржа фиксирована:
+  <b>База 81%, Плюс 75%, Про 75%</b> — все выше цели 70%.
+  Важно: маржа <b>не зависит от курса крипты</b>. Дорожает крипта → действие ест больше токенов → юзер получает меньше работ, но наши проценты не падают. Премию платит юзер объёмом, а не мы маржой.
+</div>
+<div class="note" style="margin-top:14px">
+  <b>Про режим обучения.</b> Считаем сразу на DeepSeek: тема ≈ 18₽ = 360 токенов, поэтому в базовый кошелёк (1500) помещается ~4 темы, и обучение не рушит маржу.
+  Для сравнения: на Gemini тема стоила бы ~140₽ = 2800 токенов — больше всего базового кошелька, то есть «съедала» бы подписку целиком.
+</div>
+
+<p class="foot" style="margin-top:18px">Источники: <b>Kampus Budget AI Agent.xlsx</b>, <b>LLM_COSTS.md</b>, внутренние данные по генкосту.
+Открытые вопросы: точная себест. сообщения чата, средняя себест. работы (13,5 или 20₽), число работ за апрель-июнь.</p>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d});
+const val=id=>parseFloat($(id).value)||0;
+function peg(){return val('peg')||0.05;}
+function surch(){return 1+val('surcharge')/100;}
+function pegEff(){return peg()*surch();}
+
+// действия: базовая себестоимость ₽ (DeepSeek). токены = база/peg (не зависят от надбавки)
+let ACTIONS=[
+  {id:'t1',label:'Текстовая работа — типичная',cost:6},
+  {id:'t2',label:'Текстовая работа — средняя',cost:15},
+  {id:'t3',label:'Текстовая работа — тяжёлая',cost:33},
+  {id:'pr',label:'Презентация (с Deep Research)',cost:4},
+  {id:'sr',label:'Поиск источников',cost:0.5},
+  {id:'dr',label:'Deep-research',cost:5},
+  {id:'ch',label:'Сообщение в чате',cost:0.15},
+  {id:'ls',label:'Изучение темы (обучение)',cost:18},
+  {id:'le',label:'Подготовка к экзамену (обучение)',cost:19},
+];
+let TARIFFS=[
+  {name:'База',price:399,tokens:1500,models:'DeepSeek, ChatGPT'},
+  {name:'Плюс',price:599,tokens:3000,models:'DeepSeek, ChatGPT, Yandex AI, Gemini 2.5 Flash'},
+  {name:'Про', price:900,tokens:4500,models:'Gemini 3.5 Flash, ChatGPT, Yandex AI, Gemini 2.5 Flash, Opus 4.8, Grok'},
+];
+let PW={period:1};
+
+function renderParams(){
+  $('rateEff').textContent=fmt(val('rate')*surch(),1);
+  const wc=val('welcome')*peg();          // 1 токен = 0,05₽ реальной себест.
+  $('welcomeCost').textContent=fmt(wc,1);
+  $('welcomeTotal').textContent=fmt(wc*val('newusers'));
+  $('tokPerRub').textContent=fmt(1/peg());
+}
+
+function renderActions(){
+  const p=peg(),s=surch();
+  const tb=$('actTable').querySelector('tbody');tb.innerHTML='';
+  ACTIONS.forEach(a=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${a.label}</td>
+      <td><input type="number" step="0.05" data-a="${a.id}" value="${a.cost}"></td>
+      <td class="num muted">${fmt(a.cost*s,2)}</td>
+      <td class="tok num">${fmt(a.cost*s/p)}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',e=>{
+    ACTIONS.find(x=>x.id===e.target.dataset.a).cost=parseFloat(e.target.value)||0;
+    renderActions();renderChatLearn();
+  }));
+}
+
+function renderChatLearn(){
+  const p=peg(),s=surch();
+  const chat=ACTIONS.find(x=>x.id==='ch').cost;      // реальная себест ₽ (базовая)
+  const realTok=chat*s/p;                             // реальная себест сообщения в токенах (с надбавкой)
+  const charge=val('chatCharge');                     // сколько списываем токенов
+  $('chatRealTok').textContent=fmt(realTok,1);
+  // маржа на чате: доход = charge токенов × цена токена для юзера (~0.25₽); себест = chat × надбавка
+  const chatRevenue=charge*0.25;
+  $('chatMargin').textContent= chatRevenue>0 ? fmt((1-(chat*s)/chatRevenue)*100,0) : '0';
+  const studyTok=ACTIONS.find(x=>x.id==='ls').cost*s/p;   // изучение темы, с надбавкой
+  $('studyTok').textContent=fmt(studyTok);
+  $('studyWorks').textContent=fmt(1500/studyTok,1);
+}
+
+function renderTariffs(){
+  const target=val('target')/100, avg=val('avgWork')||15, p=peg(), s=surch();
+  const tb=$('tariffTable').querySelector('tbody');tb.innerHTML='';
+  TARIFFS.forEach((t,i)=>{
+    const ppt=t.tokens?t.price/t.tokens:0;
+    const cost=t.tokens*p;                 // себест = токены × реальная себест токена (надбавка уже в списании)
+    const margin=t.price?(t.price-cost)/t.price:0;
+    const ok=margin>=target;
+    const works=t.tokens/(avg*s/p);        // работа с надбавкой
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b>${t.name}</b></td>
+      <td><input type="number" step="10" data-t="${i}" data-f="price" value="${t.price}"></td>
+      <td><input type="number" step="100" data-t="${i}" data-f="tokens" value="${t.tokens}"></td>
+      <td class="num">${fmt(ppt,3)}</td>
+      <td class="num">${fmt(cost)} ₽</td>
+      <td class="num ${ok?'good':'bad'}" style="font-weight:700">${fmt(margin*100,1)}%</td>
+      <td><span class="pill ${ok?'':'bad'}">${ok?'✓ ок':'✗ ниже цели'}</span></td>
+      <td class="num tok">${fmt(works,1)}</td>
+      <td class="muted" style="font-size:12.5px">${t.models}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',e=>{
+    const i=+e.target.dataset.t,f=e.target.dataset.f;
+    TARIFFS[i][f]=parseFloat(e.target.value)||0;renderTariffs();renderPaywall();
+  }));
+  // живая формула под таблицей
+  $('fBaseCost').textContent=fmt(TARIFFS[0].tokens*p);
+}
+
+function renderPaywall(){
+  const target=val('target')/100, avg=val('avgWork')||15, p=peg(), s=surch();
+  const charge=val('chatCharge');
+  const per=PW.period, disc=(per===3?val('disc3'):per===12?val('disc12'):0)/100;
+  const host=$('paywallCards');host.innerHTML='';
+  // единая таблица «стоимость действия в токенах» для тултипа под «?»
+  const costRows=[
+    ['Текстовая работа', Math.round(ACTIONS.find(x=>x.id==='t2').cost*s/p)],
+    ['Презентация', Math.round(ACTIONS.find(x=>x.id==='pr').cost*s/p)],
+    ['Изучение темы', Math.round(ACTIONS.find(x=>x.id==='ls').cost*s/p)],
+    ['Подготовка к экзамену', Math.round(ACTIONS.find(x=>x.id==='le').cost*s/p)],
+    ['Deep-research', Math.round(ACTIONS.find(x=>x.id==='dr').cost*s/p)],
+    ['Поиск источников', Math.round(ACTIONS.find(x=>x.id==='sr').cost*s/p)],
+    ['Сообщение в чате', Math.round(charge)],
+  ];
+  const creditTip=`<div class="th">Примерная стоимость в токенах</div>`+
+    costRows.map(r=>`<div class="cr"><span>${r[0]}</span><b>${fmt(r[1])}</b></div>`).join('')+
+    `<div class="tn">ⓘ Зависит от объёма и модели. Премиум-модели (GPT, Opus) тратят больше.</div>`;
+  // фичи по тарифам (наш продукт)
+  const feats=[
+    ['Текстовые работы','Презентации','Поиск и исследование источников','Режим обучения','Решение задач','Ответы на вопросы'],
+    ['Всё из Базы','Приоритетная генерация','Больше свободы в чате'],
+    ['Всё из Плюс','Максимальный приоритет генерации','Приоритетная поддержка'],
+  ];
+  const subs=['Старт для учёбы','Полный набор','Максимум для профи и команд'];
+  const ACCENT=2; // акцент на самый дорогой тариф
+
+  TARIFFS.forEach((t,idx)=>{
+    const perMonth=t.price*(1-disc), total=perMonth*per;
+    const featLis=feats[idx].map(f=>`<li><span class="ok">✓</span><span>${f}</span></li>`).join('');
+    const card=document.createElement('div');
+    card.className='pw'+(idx===ACCENT?' mid':'');
+    card.innerHTML=`
+      ${idx===ACCENT?'<div class="popular">Лучший выбор</div>':''}
+      <div class="name">${t.name}</div>
+      <div class="permo">${subs[idx]}</div>
+      <div class="price">${fmt(perMonth)} ₽<small> / мес</small></div>
+      <div class="permo">${per===1?'оплата ежемесячно':'итого '+fmt(total)+' ₽ за '+per+' мес · −'+fmt(disc*100)+'%'}</div>
+      <ul>
+        <li><span class="ok">✓</span><span><b>${fmt(t.tokens)}</b> токенов в месяц</span><span class="help">?<span class="tip">${creditTip}</span></span></li>
+        <li><span class="ok">✓</span><span>Модели: <b>${t.models}</b></span></li>
+        ${featLis}
+      </ul>
+      <button class="cta">Оплатить ${fmt(total)} ₽</button>`;
+    host.appendChild(card);
+  });
+}
+
+function recalc(){renderParams();renderActions();renderChatLearn();renderTariffs();renderPaywall();}
+['rate','surcharge','peg','welcome','newusers'].forEach(id=>$(id).addEventListener('input',recalc));
+['chatCharge'].forEach(id=>$(id).addEventListener('input',()=>{renderChatLearn();renderPaywall();}));
+['target','avgWork','disc3','disc12'].forEach(id=>$(id).addEventListener('input',()=>{renderTariffs();renderPaywall();}));
+$('pwPeriod').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  PW.period=+b.dataset.p;[...$('pwPeriod').children].forEach(x=>x.classList.toggle('on',x===b));renderPaywall();});
+recalc();
+</script>
+</body>
+</html>
